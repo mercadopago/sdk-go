@@ -1,6 +1,7 @@
 package order
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 )
@@ -26,9 +27,38 @@ type Request struct {
 	Config              *ConfigRequest         `json:"config,omitempty"`
 	Shipment            *ShipmentRequest       `json:"shipment,omitempty"`
 	AdditionalInfo      *AdditionalInfoRequest `json:"additional_info,omitempty"`
+	Taxes               []TaxRequest           `json:"taxes,omitempty"`
+	Discounts           *DiscountsRequest      `json:"discounts,omitempty"`
+	Splits              []SplitRequest         `json:"splits,omitempty"`
 	// IntegrationData contains integration metadata identifying the integrator, platform,
 	// corporation, and sponsor.
 	IntegrationData *IntegrationDataRequest `json:"integration_data,omitempty"`
+}
+
+// TaxRequest represents an order tax or the payer's fiscal condition.
+type TaxRequest struct {
+	Type           string `json:"type,omitempty"`
+	Value          string `json:"value,omitempty"`
+	PayerCondition string `json:"payer_condition,omitempty"`
+}
+
+// DiscountsRequest specifies the discounts offered by payment method for an order.
+type DiscountsRequest struct {
+	PaymentMethods []DiscountPaymentMethodRequest `json:"payment_methods,omitempty"`
+}
+
+// DiscountPaymentMethodRequest sets the total amount for a discounted payment method.
+type DiscountPaymentMethodRequest struct {
+	Type           string `json:"type,omitempty"`
+	NewTotalAmount string `json:"new_total_amount,omitempty"`
+}
+
+// SplitRequest allocates part of a Split 1:N order to a receiver.
+type SplitRequest struct {
+	ReceiverID   string `json:"receiver_id,omitempty"`
+	ReceiverType string `json:"receiver_type,omitempty"`
+	Amount       string `json:"amount,omitempty"`
+	Description  string `json:"description,omitempty"`
 }
 
 // TravelPassengerRequest represents a passenger in a travel-related order.
@@ -56,9 +86,11 @@ type TravelRouteRequest struct {
 
 // AdditionalInfoRequest represents supplementary data sent with an order to improve
 // fraud analysis and risk scoring. It includes payer behavior details, shipment metadata,
-// platform seller information, and travel itinerary data. The flat JSON key structure
-// (e.g., "payer.authentication_type") matches the MercadoPago API's dot-notation format.
+// platform seller information, and travel itinerary data. The flat JSON keys
+// (e.g., "payer.authentication_type") support the API's dot-notation format.
 type AdditionalInfoRequest struct {
+	Payer                              *AdditionalPayerRequest   `json:"payer,omitempty"`
+	SubMerchant                        *SubMerchantRequest       `json:"sub_merchant,omitempty"`
 	PayerAuthenticationType            string                    `json:"payer.authentication_type,omitempty"`
 	PayerRegistrationDate              string                    `json:"payer.registration_date,omitempty"`
 	PayerIsPrimeUser                   bool                      `json:"payer.is_prime_user,omitempty"`
@@ -95,6 +127,29 @@ type AdditionalInfoRequest struct {
 	PlatformAuthentication             string                    `json:"platform.authentication,omitempty"`
 	TravelPassengers                   *[]TravelPassengerRequest `json:"travel.passengers,omitempty"`
 	TravelRoutes                       *[]TravelRouterRequest    `json:"travel.routes,omitempty"`
+}
+
+// AdditionalPayerRequest contains payer details sent as a nested object.
+type AdditionalPayerRequest struct {
+	IPAddress string `json:"ip_address,omitempty"`
+}
+
+// SubMerchantRequest identifies a Wallet Connect sub-merchant.
+type SubMerchantRequest struct {
+	ID                string `json:"id"`
+	MCC               string `json:"mcc"`
+	Country           string `json:"country"`
+	AddressDoorNumber int    `json:"address_door_number"`
+	ZIP               string `json:"zip"`
+	DocumentNumber    string `json:"document_number"`
+	City              string `json:"city"`
+	AddressStreet     string `json:"address_street"`
+	LegalName         string `json:"legal_name"`
+	RegionCodeISO     string `json:"region_code_iso"`
+	RegionCode        string `json:"region_code"`
+	DocumentType      string `json:"document_type"`
+	Phone             string `json:"phone"`
+	URL               string `json:"url"`
 }
 
 // TravelRouterRequest represents a travel route segment used within [AdditionalInfoRequest].
@@ -140,6 +195,21 @@ type FreeMethodRequest struct {
 // Each order may contain one or more payments, enabling split-payment scenarios.
 type TransactionRequest struct {
 	Payments []PaymentRequest `json:"payments,omitempty"`
+	CashOuts []CashOutRequest `json:"cash_outs,omitempty"`
+}
+
+// CashOutRequest defines a cash withdrawal in a QR CA order.
+type CashOutRequest struct {
+	Amount         string       `json:"amount"`
+	AdditionalInfo *CashOutInfo `json:"additional_info,omitempty"`
+}
+
+// CashOutInfo contains agent and cashier details for a QR CA withdrawal.
+type CashOutInfo struct {
+	FixedAmount       *bool       `json:"fixed_amount,omitempty"`
+	AgencyType        string      `json:"agency_type,omitempty"`
+	BankServiceCode   string      `json:"bank_service_code,omitempty"`
+	ExternalCashierID json.Number `json:"external_cashier_id,omitempty"`
 }
 
 // PaymentRequest represents an individual payment transaction within an order.
@@ -290,6 +360,7 @@ type ItemsRequest struct {
 	Warranty     bool   `json:"warranty,omitempty"`
 	EventDate    string `json:"event_date,omitempty"`
 	UnitPrice    string `json:"unit_price,omitempty"`
+	CurrencyID   string `json:"currency_id,omitempty"`
 	ExternalCode string `json:"external_code,omitempty"`
 	CategoryID   string `json:"category_id,omitempty"`
 	Description  string `json:"description,omitempty"`
@@ -301,7 +372,16 @@ type ItemsRequest struct {
 // It specifies which transactions to refund and the corresponding amounts.
 // For a full refund, pass nil instead of a [RefundRequest] to [Client.Refund].
 type RefundRequest struct {
-	Transactions []RefundTransaction `json:"transactions,omitempty"`
+	Transactions []RefundTransaction  `json:"transactions,omitempty"`
+	Splits       []RefundSplitRequest `json:"splits,omitempty"`
+}
+
+// RefundSplitRequest allocates a refund to a Split 1:N receiver or Checkout Pro user.
+// Set ReceiverID for Split 1:N, or UserID for Checkout Pro.
+type RefundSplitRequest struct {
+	ReceiverID string `json:"receiver_id,omitempty"`
+	UserID     int64  `json:"user_id,omitempty"`
+	Amount     string `json:"amount,omitempty"`
 }
 
 // RefundTransaction identifies a single transaction to refund and the amount to return.
@@ -319,6 +399,28 @@ type ConfigRequest struct {
 	DefaultPaymentDueDate string                      `json:"default_payment_due_date,omitempty"`
 	PaymentMethod         *PaymentMethodConfigRequest `json:"payment_method,omitempty"`
 	Online                *OnlineConfigRequest        `json:"online,omitempty"`
+	Location              *LocationConfigRequest      `json:"location,omitempty"`
+	Point                 *PointConfig                `json:"point,omitempty"`
+	QR                    *QRConfig                   `json:"qr,omitempty"`
+}
+
+// LocationConfigRequest specifies the state for an order.
+type LocationConfigRequest struct {
+	StateID string `json:"state_id,omitempty"`
+}
+
+// PointConfig holds the terminal configuration for a Point order.
+type PointConfig struct {
+	TerminalID      string `json:"terminal_id,omitempty"`
+	ScreenTime      string `json:"screen_time,omitempty"`
+	PrintOnTerminal string `json:"print_on_terminal,omitempty"`
+	TicketNumber    string `json:"ticket_number,omitempty"`
+}
+
+// QRConfig holds the point of sale and display mode for a QR order.
+type QRConfig struct {
+	ExternalPOSID string `json:"external_pos_id,omitempty"`
+	Mode          string `json:"mode,omitempty"`
 }
 
 // PaymentMethodConfigRequest represents constraints and defaults applied to the payment
@@ -328,15 +430,23 @@ type PaymentMethodConfigRequest struct {
 	NotAllowedIDs       []string                   `json:"not_allowed_ids,omitempty"`
 	NotAllowedTypes     []string                   `json:"not_allowed_types,omitempty"`
 	DefaultID           string                     `json:"default_id,omitempty"`
+	DefaultType         string                     `json:"default_type,omitempty"`
 	MaxInstallments     *int                       `json:"max_installments,omitempty"`
 	DefaultInstallments *int                       `json:"default_installments,omitempty"`
 	Installments        *InstallmentsConfigRequest `json:"installments,omitempty"`
+	InstallmentsCost    string                     `json:"installments_cost,omitempty"`
 }
 
 // InstallmentsConfigRequest represents installment rules for the payment methods available
 // in the order flow.
 type InstallmentsConfigRequest struct {
 	InterestFree *InstallmentsInterestFreeRequest `json:"interest_free,omitempty"`
+	Available    *InstallmentsAvailableRequest    `json:"available,omitempty"`
+}
+
+// InstallmentsAvailableRequest selects the available installment plan type.
+type InstallmentsAvailableRequest struct {
+	Type string `json:"type,omitempty"`
 }
 
 // InstallmentsInterestFreeRequest represents interest-free installment configuration.
