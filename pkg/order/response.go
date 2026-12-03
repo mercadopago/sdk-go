@@ -1,5 +1,7 @@
 package order
 
+import "encoding/json"
+
 // API version: d0494f1c-8d81-4c76-ae1d-0c65bb8ef6de
 
 // Response represents the full order object returned by the MercadoPago Orders API.
@@ -35,6 +37,12 @@ type Response struct {
 	Taxes               []TaxResponse           `json:"taxes,omitempty"`
 	Discounts           *DiscountsResponse      `json:"discounts,omitempty"`
 	TypeResponse        *TypeResponse           `json:"type_response,omitempty"`
+	Shipment            *ShipmentResponse       `json:"shipment,omitempty"`
+}
+
+// ShipmentResponse contains the delivery information returned for an order.
+type ShipmentResponse struct {
+	Address *AddressRequest `json:"address,omitempty"`
 }
 
 // TransactionResponse contains the financial transactions associated with an order,
@@ -43,6 +51,17 @@ type TransactionResponse struct {
 	Payments    []PaymentResponse    `json:"payments,omitempty"`
 	Refunds     []RefundResponse     `json:"refunds,omitempty"`
 	Chargebacks []ChargebackResponse `json:"chargebacks,omitempty"`
+	CashOuts    []CashOutResponse    `json:"cash_outs,omitempty"`
+}
+
+// CashOutResponse represents a withdrawal transaction on a QR CA order.
+type CashOutResponse struct {
+	ID             string       `json:"id,omitempty"`
+	ReferenceID    string       `json:"reference_id,omitempty"`
+	Amount         string       `json:"amount,omitempty"`
+	Status         string       `json:"status,omitempty"`
+	StatusDetail   string       `json:"status_detail,omitempty"`
+	AdditionalInfo *CashOutInfo `json:"additional_info,omitempty"`
 }
 
 // PaymentResponse represents an individual payment transaction returned by the API.
@@ -66,6 +85,43 @@ type PaymentResponse struct {
 	RefundedAmount    string                   `json:"refunded_amount,omitempty"`
 	Provider          string                   `json:"provider,omitempty"`
 	Discounts         []DiscountResponse       `json:"discounts,omitempty"`
+	ConfirmedAmount   string                   `json:"confirmed_amount,omitempty"`
+	AuthorizationCode string                   `json:"authorization_code,omitempty"`
+	InstallmentAmount string                   `json:"installment_amount,omitempty"`
+	TaxesAmount       string                   `json:"taxes_amount,omitempty"`
+	TipAmount         string                   `json:"tip_amount,omitempty"`
+	Card              *PaymentCardResponse     `json:"card,omitempty"`
+}
+
+// UnmarshalJSON accepts the single discount object returned by QR orders and
+// preserves support for a list of discounts.
+func (p *PaymentResponse) UnmarshalJSON(data []byte) error {
+	type paymentResponse PaymentResponse
+	wire := struct {
+		*paymentResponse
+		Discounts json.RawMessage `json:"discounts"`
+	}{paymentResponse: (*paymentResponse)(p)}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	if len(wire.Discounts) == 0 {
+		return nil
+	}
+	if wire.Discounts[0] != '{' {
+		return json.Unmarshal(wire.Discounts, &p.Discounts)
+	}
+	var discount DiscountResponse
+	if err := json.Unmarshal(wire.Discounts, &discount); err != nil {
+		return err
+	}
+	p.Discounts = []DiscountResponse{discount}
+	return nil
+}
+
+// PaymentCardResponse contains the masked card digits returned for a Point payment.
+type PaymentCardResponse struct {
+	FirstDigits string `json:"first_digits,omitempty"`
+	LastDigits  string `json:"last_digits,omitempty"`
 }
 
 // PaymentMethodResponse represents the resolved payment method details returned by the API.
@@ -78,6 +134,7 @@ type PaymentMethodResponse struct {
 	Token                string                       `json:"token,omitempty"`
 	StatementDescriptor  string                       `json:"statement_descriptor,omitempty"`
 	Installments         int                          `json:"installments,omitempty"`
+	InstallmentAmount    string                       `json:"installment_amount,omitempty"`
 	TicketURL            string                       `json:"ticket_url,omitempty"`
 	BarcodeContent       string                       `json:"barcode_content,omitempty"`
 	Reference            string                       `json:"reference,omitempty"`
@@ -169,6 +226,7 @@ type RefundResponse struct {
 	ID            string               `json:"id,omitempty"`
 	TransactionID string               `json:"transaction_id,omitempty"`
 	ReferenceID   string               `json:"reference_id,omitempty"`
+	E2eID         string               `json:"e2e_id,omitempty"`
 	Status        string               `json:"status,omitempty"`
 	Amount        string               `json:"amount,omitempty"`
 	Items         []RefundItemResponse `json:"items,omitempty"`
@@ -206,6 +264,28 @@ type ItemsResponse struct {
 	ExternalCategories []ExternalCategoryResponse `json:"external_categories,omitempty"`
 }
 
+// UnmarshalJSON accepts a boolean warranty value while preserving the public
+// string field and compatibility with older responses.
+func (i *ItemsResponse) UnmarshalJSON(data []byte) error {
+	type itemsResponse ItemsResponse
+	wire := struct {
+		*itemsResponse
+		Warranty json.RawMessage `json:"warranty"`
+	}{itemsResponse: (*itemsResponse)(i)}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	switch string(wire.Warranty) {
+	case "":
+		return nil
+	case "true", "false":
+		i.Warranty = string(wire.Warranty)
+		return nil
+	default:
+		return json.Unmarshal(wire.Warranty, &i.Warranty)
+	}
+}
+
 // IntegrationDataResponse represents integration metadata returned by the API, identifying
 // the corporation, application, integrator, and platform associated with the order.
 type IntegrationDataResponse struct {
@@ -229,6 +309,8 @@ type ConfigResponse struct {
 	DefaultPaymentDueDate string                      `json:"default_payment_due_date,omitempty"`
 	PaymentMethodResponse PaymentMethodConfigResponse `json:"payment_method,omitempty"`
 	Online                OnlineConfigResponse        `json:"online,omitempty"`
+	Point                 *PointConfig                `json:"point,omitempty"`
+	QR                    *QRConfig                   `json:"qr,omitempty"`
 }
 
 // PaymentMethodConfigResponse represents the payment method constraints and installment
@@ -276,6 +358,7 @@ type DifferentialPricingResponse struct {
 type PayerResponse struct {
 	CustomerID string `json:"customer_id,omitempty"`
 	EntityType string `json:"entity_type,omitempty"`
+	Email      string `json:"email,omitempty"`
 }
 
 // AttemptResponse represents a single payment processing attempt within a transaction.
