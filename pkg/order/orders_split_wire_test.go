@@ -40,7 +40,7 @@ func TestCreateSplitRulesFixedAmountType(t *testing.T) {
 		Type:        "online",
 		TotalAmount: "100.00",
 		Config: &ConfigRequest{
-			SplitRules: &SplitRulesRequest{
+			SplitRules: &SplitRulesConfigRequest{
 				AmountType: "fixed",
 			},
 		},
@@ -88,7 +88,7 @@ func TestCreateSplitRulesPercentageAmountType(t *testing.T) {
 		Type:        "online",
 		TotalAmount: "100.00",
 		Config: &ConfigRequest{
-			SplitRules: &SplitRulesRequest{
+			SplitRules: &SplitRulesConfigRequest{
 				AmountType: "percentage",
 			},
 		},

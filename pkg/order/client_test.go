@@ -1558,6 +1558,62 @@ func TestNewClient(t *testing.T) {
 	}
 }
 
+func TestCreateSplitRulesWire(t *testing.T) {
+	var captured *http.Request
+	cfg := &config.Config{
+		Requester: &httpclient.Mock{
+			DoMock: func(req *http.Request) (*http.Response, error) {
+				captured = req
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"id": "ord_123", "status": "processing"}`)),
+					Header:     make(http.Header),
+				}, nil
+			},
+		},
+	}
+
+	c := NewClient(cfg)
+	_, err := c.Create(context.Background(), Request{
+		Type:        "online",
+		TotalAmount: "100.00",
+		Config: &ConfigRequest{
+			SplitRules: &SplitRulesConfigRequest{
+				AmountType: "fixed",
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+
+	if captured == nil {
+		t.Fatal("request was not captured")
+	}
+	if captured.Method != http.MethodPost {
+		t.Errorf("method = %v, want POST", captured.Method)
+	}
+	if captured.URL.Path != "/v1/orders" {
+		t.Errorf("path = %v, want /v1/orders", captured.URL.Path)
+	}
+
+	var got map[string]any
+	if err := json.NewDecoder(captured.Body).Decode(&got); err != nil {
+		t.Fatalf("decode body error = %v", err)
+	}
+	configBody, ok := got["config"].(map[string]any)
+	if !ok {
+		t.Fatalf("config missing from body: %v", got)
+	}
+	splitRules, ok := configBody["split_rules"].(map[string]any)
+	if !ok {
+		t.Fatalf("config.split_rules missing from body: %v", configBody)
+	}
+	if splitRules["amount_type"] != "fixed" {
+		t.Errorf("config.split_rules.amount_type = %v, want fixed", splitRules["amount_type"])
+	}
+}
+
 func TestCreate_TransactionSecurity_Simple(t *testing.T) {
 	reqBody := Request{
 		Config: &ConfigRequest{
