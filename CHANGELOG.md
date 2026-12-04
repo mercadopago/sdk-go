@@ -1,3 +1,9 @@
+## VERSION 1.17.0 - 2026-12-03
+- feat(order): add Split Payments 1:N allocations, refund participants, split rules, QR discounts, taxes, and cash-out request fields
+- feat(order): complete item, shipment, location, and card response models while preserving existing field types and optional request fields
+- feat(order): expose Point test status simulation through the optional EventsClient interface
+- fix(order): accept object/list payment discounts and boolean/string item warranties in API responses
+
 ## VERSION 1.16.1 - 2026-11-25
 - fix: accept webhook timestamps in seconds and milliseconds when checking tolerance
 - ci: harden workflows and audit dependencies with a supported Go release
