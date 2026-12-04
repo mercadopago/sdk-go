@@ -312,13 +312,22 @@ type RefundTransaction struct {
 }
 
 // ConfigRequest represents order-level configuration options, including payment method
-// restrictions and online checkout redirect URLs.
+// restrictions, split payment rules, and online checkout redirect URLs.
 type ConfigRequest struct {
 	NotificationURL       string                      `json:"notification_url,omitempty"`
 	StatementDescriptor   string                      `json:"statement_descriptor,omitempty"`
 	DefaultPaymentDueDate string                      `json:"default_payment_due_date,omitempty"`
 	PaymentMethod         *PaymentMethodConfigRequest `json:"payment_method,omitempty"`
 	Online                *OnlineConfigRequest        `json:"online,omitempty"`
+	SplitRules            *SplitRulesConfigRequest    `json:"split_rules,omitempty"`
+}
+
+// SplitRulesConfigRequest represents the split payment rules configuration for an order.
+// AmountType defines the unit of the values informed in splits.amount: "fixed" for exact
+// monetary values (the sum of splits.amount must equal total_amount) or "percentage" for
+// percentage values (the sum of splits.amount must equal 100).
+type SplitRulesConfigRequest struct {
+	AmountType string `json:"amount_type,omitempty"`
 }
 
 // PaymentMethodConfigRequest represents constraints and defaults applied to the payment
