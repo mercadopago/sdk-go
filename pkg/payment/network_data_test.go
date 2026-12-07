@@ -44,12 +44,41 @@ func TestNetworkDataIsDeserializedFromTransactionData(t *testing.T) {
 	}
 }
 
-func TestExpandedGatewayReferenceNetworkDataDeserializes(t *testing.T) {
+func TestReferenceResponse_RealExpandedPayload(t *testing.T) {
 	var response Response
-	if err := json.Unmarshal([]byte(`{"expanded":{"gateway":{"reference":{"network_data":{"transaction_id":"ABC123","transaction_link_id":"550e8400"}}}}}`), &response); err != nil {
+	body := `{"id":1,"status":"approved","point_of_interaction":null,"expanded":{"gateway":{"reference":{"network_transaction_id":"MDSNGCVWM0917","network_transaction_link_id":"Io20sTh_QtWjHMkJ047gmw"}}}}`
+	if err := json.Unmarshal([]byte(body), &response); err != nil {
 		t.Fatalf("unmarshal response: %v", err)
 	}
-	if response.Expanded.Gateway.Reference.NetworkData.TransactionID != "ABC123" {
-		t.Fatal("expanded gateway network_data was not deserialized")
+	reference := response.Expanded.Gateway.Reference
+	if reference.NetworkTransactionID != "MDSNGCVWM0917" {
+		t.Fatalf("NetworkTransactionID = %q, want MDSNGCVWM0917", reference.NetworkTransactionID)
+	}
+	if reference.NetworkTransactionLinkID != "Io20sTh_QtWjHMkJ047gmw" {
+		t.Fatalf("NetworkTransactionLinkID = %q, want Io20sTh_QtWjHMkJ047gmw", reference.NetworkTransactionLinkID)
+	}
+}
+
+func TestReferenceResponse_VisaWithoutLinkID(t *testing.T) {
+	var response Response
+	if err := json.Unmarshal([]byte(`{"expanded":{"gateway":{"reference":{"network_transaction_id":"VISA123"}}}}`), &response); err != nil {
+		t.Fatalf("unmarshal response: %v", err)
+	}
+	reference := response.Expanded.Gateway.Reference
+	if reference.NetworkTransactionID != "VISA123" {
+		t.Fatalf("NetworkTransactionID = %q, want VISA123", reference.NetworkTransactionID)
+	}
+	if reference.NetworkTransactionLinkID != "" {
+		t.Fatalf("NetworkTransactionLinkID = %q, want empty", reference.NetworkTransactionLinkID)
+	}
+}
+
+func TestResponse_NullPointOfInteraction(t *testing.T) {
+	var response Response
+	if err := json.Unmarshal([]byte(`{"id":1,"point_of_interaction":null}`), &response); err != nil {
+		t.Fatalf("unmarshal response: %v", err)
+	}
+	if response.PointOfInteraction.Type != "" {
+		t.Fatalf("PointOfInteraction.Type = %q, want empty", response.PointOfInteraction.Type)
 	}
 }
