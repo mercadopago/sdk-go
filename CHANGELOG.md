@@ -1,3 +1,9 @@
+## VERSION 1.17.0 - 2026-12-07
+- fix(payment): send `first_transaction` even when `false` on credential-on-file requests (when `storage` or `transaction_initiator` is set); legacy `SUBSCRIPTIONS` requests are unchanged
+- feat(payment): map `network_transaction_link_id` in `expanded.gateway.reference` and remove the `network_data` node from that reference, which the API does not return there (never part of a tagged release)
+- fix(config): `WithExpandNodes` now sends the documented `X-Expand-Response-Nodes` header; the option is unchanged and the API still accepts the legacy `X-Expand-Responde-Nodes` spelling
+- docs: add credential-on-file payment examples (CIT, recurring MIT, unscheduled MIT)
+
 ## VERSION 1.16.1 - 2026-11-25
 - fix: accept webhook timestamps in seconds and milliseconds when checking tolerance
 - ci: harden workflows and audit dependencies with a supported Go release
