@@ -58,7 +58,11 @@ func WithPlatformID(p string) Option {
 
 // WithExpandNodes returns an [Option] that sets the comma-separated list of
 // response nodes the API should expand inline. The value is sent in the
-// X-Expand-Responde-Nodes request header.
+// X-Expand-Response-Nodes request header. The API also accepts the legacy
+// X-Expand-Responde-Nodes spelling sent by earlier SDK versions.
+//
+// Use WithExpandNodes("gateway.reference") on credential-on-file payments to
+// receive the card-network identifiers in Response.Expanded.Gateway.Reference.
 func WithExpandNodes(nodes string) Option {
 	return func(c *Config) error {
 		c.ExpandNodes = nodes
