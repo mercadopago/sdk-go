@@ -1,7 +1,7 @@
 ## VERSION 1.17.0 - 2026-12-07
 - fix(payment): send `first_transaction` even when `false` on credential-on-file requests (when `storage` or `transaction_initiator` is set); legacy `SUBSCRIPTIONS` requests are unchanged
-- feat(payment): map `network_transaction_link_id` in `expanded.gateway.reference` and remove the `network_data` node from that reference, which the API does not return there (never part of a tagged release)
-- fix(config): `WithExpandNodes` now sends the documented `X-Expand-Response-Nodes` header; the option is unchanged and the API still accepts the legacy `X-Expand-Responde-Nodes` spelling
+- fix(payment): map `network_transaction_link_id` in `expanded.gateway.reference`, where the API returns the card-network identifiers flat; `ReferenceResponse.NetworkData` (added in 1.15.0) is deprecated because the API never returns `network_data` in that node, and is kept only for compile compatibility
+- fix(config): `WithExpandNodes` now sends the documented `X-Expand-Response-Nodes` header instead of `X-Expand-Responde-Nodes`; the option is unchanged and the API accepts both spellings. Test mocks or proxies that match the old header name literally must be updated
 - docs: add credential-on-file payment examples (CIT, recurring MIT, unscheduled MIT)
 
 ## VERSION 1.16.1 - 2026-11-25

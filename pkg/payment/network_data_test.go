@@ -44,6 +44,16 @@ func TestNetworkDataIsDeserializedFromTransactionData(t *testing.T) {
 	}
 }
 
+func TestExpandedGatewayReferenceDeprecatedNetworkDataStillDeserializes(t *testing.T) {
+	var response Response
+	if err := json.Unmarshal([]byte(`{"expanded":{"gateway":{"reference":{"network_data":{"transaction_id":"ABC123","transaction_link_id":"550e8400"}}}}}`), &response); err != nil {
+		t.Fatalf("unmarshal response: %v", err)
+	}
+	if response.Expanded.Gateway.Reference.NetworkData == nil || response.Expanded.Gateway.Reference.NetworkData.TransactionID != "ABC123" {
+		t.Fatal("deprecated expanded gateway network_data must keep deserializing for 1.15.0-1.16.1 users")
+	}
+}
+
 func TestReferenceResponse_RealExpandedPayload(t *testing.T) {
 	var response Response
 	body := `{"id":1,"status":"approved","point_of_interaction":null,"expanded":{"gateway":{"reference":{"network_transaction_id":"MDSNGCVWM0917","network_transaction_link_id":"Io20sTh_QtWjHMkJ047gmw"}}}}`
