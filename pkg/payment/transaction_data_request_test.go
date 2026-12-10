@@ -20,9 +20,11 @@ func marshalToMap(t *testing.T, v any) map[string]any {
 	return m
 }
 
+func boolPtr(v bool) *bool { return &v }
+
 func TestTransactionDataRequest_MITSendsFirstTransactionFalse(t *testing.T) {
 	m := marshalToMap(t, TransactionDataRequest{
-		FirstTransaction:     false,
+		FirstTransaction:     boolPtr(false),
 		Storage:              "stored",
 		TransactionInitiator: "merchant",
 		NetworkData: &NetworkDataRequest{
@@ -38,7 +40,7 @@ func TestTransactionDataRequest_MITSendsFirstTransactionFalse(t *testing.T) {
 
 	firstTransaction, found := m["first_transaction"]
 	if !found {
-		t.Fatal("first_transaction must be sent when false on a credential-on-file request")
+		t.Fatal("first_transaction must be sent when set to false")
 	}
 	if firstTransaction != false {
 		t.Fatalf("first_transaction = %v, want false", firstTransaction)
@@ -63,7 +65,7 @@ func TestTransactionDataRequest_MITSendsFirstTransactionFalse(t *testing.T) {
 
 func TestTransactionDataRequest_CITSendsFirstTransactionTrue(t *testing.T) {
 	m := marshalToMap(t, TransactionDataRequest{
-		FirstTransaction:     true,
+		FirstTransaction:     boolPtr(true),
 		Storage:              "store",
 		TransactionInitiator: "customer",
 		SubscriptionID:       "87654321",
@@ -77,12 +79,22 @@ func TestTransactionDataRequest_CITSendsFirstTransactionTrue(t *testing.T) {
 	}
 }
 
-func TestTransactionDataRequest_InitiatorAloneIsCOF(t *testing.T) {
-	m := marshalToMap(t, TransactionDataRequest{TransactionInitiator: "merchant"})
+func TestTransactionDataRequest_FirstTransactionIsNotInferred(t *testing.T) {
+	m := marshalToMap(t, TransactionDataRequest{Storage: "stored", TransactionInitiator: "merchant"})
 
-	firstTransaction, found := m["first_transaction"]
-	if !found || firstTransaction != false {
-		t.Fatalf("first_transaction = %v (found=%v), want false and present", firstTransaction, found)
+	if _, found := m["first_transaction"]; found {
+		t.Fatal("first_transaction must not be sent when the integrator did not set it")
+	}
+	if _, found := m["first_time_use"]; found {
+		t.Fatal("first_time_use must not be sent when the integrator did not set it")
+	}
+}
+
+func TestTransactionDataRequest_NilFirstTransactionIsOmitted(t *testing.T) {
+	m := marshalToMap(t, TransactionDataRequest{FirstTransaction: nil, SubscriptionID: "87654321"})
+
+	if _, found := m["first_transaction"]; found {
+		t.Fatal("first_transaction must be omitted when nil")
 	}
 }
 
@@ -90,7 +102,7 @@ func TestTransactionDataRequest_LegacyOmitsFirstTransaction(t *testing.T) {
 	m := marshalToMap(t, TransactionDataRequest{FirstTimeUse: true, SubscriptionID: "87654321"})
 
 	if _, found := m["first_transaction"]; found {
-		t.Fatal("first_transaction must not be sent on a legacy SUBSCRIPTIONS request")
+		t.Fatal("first_transaction must not be sent when not set")
 	}
 	if m["first_time_use"] != true {
 		t.Fatalf("first_time_use = %v, want true", m["first_time_use"])
@@ -107,7 +119,7 @@ func TestPaymentRequest_UnscheduledMITPayload(t *testing.T) {
 			Type:    "CREDENTIAL_ON_FILE",
 			SubType: "unscheduled",
 			TransactionData: &TransactionDataRequest{
-				FirstTransaction:     false,
+				FirstTransaction:     boolPtr(false),
 				Storage:              "stored",
 				TransactionInitiator: "merchant",
 				NetworkData: &NetworkDataRequest{

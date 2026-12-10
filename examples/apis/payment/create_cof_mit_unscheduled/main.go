@@ -21,6 +21,9 @@ func main() {
 
 	client := payment.NewClient(cfg)
 
+	// false on every charge after the one that stores the card. Leave it nil to omit the field.
+	firstTransaction := false
+
 	request := payment.Request{
 		TransactionAmount: 15,
 		Token:             "{{CARD_TOKEN}}",
@@ -34,7 +37,7 @@ func main() {
 			Type:    "CREDENTIAL_ON_FILE",
 			SubType: "unscheduled",
 			TransactionData: &payment.TransactionDataRequest{
-				FirstTransaction:     false,
+				FirstTransaction:     &firstTransaction,
 				Storage:              "stored",
 				TransactionInitiator: "merchant",
 				NetworkData: &payment.NetworkDataRequest{

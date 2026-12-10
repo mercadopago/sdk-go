@@ -22,6 +22,9 @@ func main() {
 
 	client := payment.NewClient(cfg)
 
+	// true only on the charge that stores the card. Leave it nil to omit the field.
+	firstTransaction := true
+
 	request := payment.Request{
 		TransactionAmount: 100,
 		Token:             "{{CARD_TOKEN}}",
@@ -35,7 +38,7 @@ func main() {
 			Type:    "CREDENTIAL_ON_FILE",
 			SubType: "recurring",
 			TransactionData: &payment.TransactionDataRequest{
-				FirstTransaction:     true,
+				FirstTransaction:     &firstTransaction,
 				Storage:              "store",
 				TransactionInitiator: "customer",
 				SubscriptionID:       "{{SUBSCRIPTION_ID}}",

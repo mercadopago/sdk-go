@@ -1,7 +1,6 @@
 package payment
 
 import (
-	"encoding/json"
 	"time"
 )
 
@@ -290,11 +289,6 @@ type NetworkDataRequest struct {
 
 // TransactionDataRequest contains transaction-specific data for the point of interaction,
 // including subscription and invoice details. It is used within [PointOfInteractionRequest].
-//
-// For CREDENTIAL_ON_FILE payments, first_transaction is always sent — including when it is
-// false — as soon as Storage or TransactionInitiator is set, because the API requires it on
-// every charge of the chain. Legacy SUBSCRIPTIONS requests, which set neither field, keep
-// omitting it. See [TransactionDataRequest.MarshalJSON].
 type TransactionDataRequest struct {
 	SubscriptionSequence *SubscriptionSequenceRequest `json:"subscription_sequence,omitempty"`
 	InvoicePeriod        *InvoicePeriodRequest        `json:"invoice_period,omitempty"`
@@ -308,31 +302,11 @@ type TransactionDataRequest struct {
 	FirstTimeUse         bool                `json:"first_time_use,omitempty"`
 	// FirstTransaction reports whether this charge starts a new credential-on-file chain:
 	// true for the transaction that stores the card (Storage "store"), false for every
-	// following charge (Storage "stored"). Sent even when false whenever Storage or
-	// TransactionInitiator is set.
-	FirstTransaction     bool   `json:"first_transaction,omitempty"`
+	// following charge (Storage "stored"). It is sent only when set, including when it
+	// points to false; nil omits it. The SDK never infers it from other fields.
+	FirstTransaction     *bool  `json:"first_transaction,omitempty"`
 	Storage              string `json:"storage,omitempty"`
 	TransactionInitiator string `json:"transaction_initiator,omitempty"`
-}
-
-// MarshalJSON serializes the transaction data, emitting first_transaction (even when false)
-// for credential-on-file requests, identified by a non-empty Storage or TransactionInitiator.
-// A bool field tagged omitempty would otherwise drop false, which the API requires on every
-// subsequent charge of a credential-on-file chain.
-func (t TransactionDataRequest) MarshalJSON() ([]byte, error) {
-	// alias has the same fields but no methods, which prevents infinite recursion.
-	type alias TransactionDataRequest
-	out := struct {
-		alias
-		// Shadows the embedded first_transaction field: the shallower field wins.
-		FirstTransaction *bool `json:"first_transaction,omitempty"`
-	}{alias: alias(t)}
-
-	if t.FirstTransaction || t.Storage != "" || t.TransactionInitiator != "" {
-		firstTransaction := t.FirstTransaction
-		out.FirstTransaction = &firstTransaction
-	}
-	return json.Marshal(out)
 }
 
 // SubscriptionSequenceRequest tracks the position of a payment within a recurring subscription.
