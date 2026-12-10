@@ -501,7 +501,9 @@ type GatewayResponse struct {
 }
 
 // ReferenceResponse contains network-level transaction references from the payment gateway.
-// It is returned when the request asks for the gateway.reference node with
+// The API returns the card-network identifiers flat in this node and never a network_data
+// object; network_data exists only in point_of_interaction.transaction_data. It is returned
+// when the request asks for the gateway.reference node with
 // config.WithExpandNodes("gateway.reference").
 type ReferenceResponse struct {
 	// NetworkTransactionID is the card-network transaction identifier (transaction ID for Visa,
@@ -512,11 +514,6 @@ type ReferenceResponse struct {
 	// return it. Send it in the next charge of the chain as
 	// point_of_interaction.transaction_data.network_data.transaction_link_id.
 	NetworkTransactionLinkID string `json:"network_transaction_link_id,omitempty"`
-
-	// Deprecated: the API does not return network_data inside expanded.gateway.reference;
-	// it returns NetworkTransactionID and NetworkTransactionLinkID at this level. Kept only so
-	// code written against 1.15.0-1.16.1 keeps compiling; it will always be nil.
-	NetworkData *NetworkDataResponse `json:"network_data,omitempty"`
 }
 
 // AmountsResponse contains currency-specific transaction amounts for both the collector

@@ -2,6 +2,7 @@ package payment
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
 
@@ -44,13 +45,9 @@ func TestNetworkDataIsDeserializedFromTransactionData(t *testing.T) {
 	}
 }
 
-func TestExpandedGatewayReferenceDeprecatedNetworkDataStillDeserializes(t *testing.T) {
-	var response Response
-	if err := json.Unmarshal([]byte(`{"expanded":{"gateway":{"reference":{"network_data":{"transaction_id":"ABC123","transaction_link_id":"550e8400"}}}}}`), &response); err != nil {
-		t.Fatalf("unmarshal response: %v", err)
-	}
-	if response.Expanded.Gateway.Reference.NetworkData == nil || response.Expanded.Gateway.Reference.NetworkData.TransactionID != "ABC123" {
-		t.Fatal("deprecated expanded gateway network_data must keep deserializing for 1.15.0-1.16.1 users")
+func TestReferenceResponseHasNoNetworkDataField(t *testing.T) {
+	if _, found := reflect.TypeOf(ReferenceResponse{}).FieldByName("NetworkData"); found {
+		t.Fatal("ReferenceResponse must not expose NetworkData: the API never returns network_data in expanded.gateway.reference")
 	}
 }
 
