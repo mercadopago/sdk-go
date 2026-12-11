@@ -343,6 +343,7 @@ func TestCreate(t *testing.T) {
 			},
 			want: &Response{
 				ID:                "01HRYFWNYRE1MR1E60MW3X0T2P",
+				Payer:             PayerResponse{Email: "{email}"},
 				Type:              "online",
 				TotalAmount:       "1000.00",
 				ExternalReference: "ext_ref_1234",

@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	currentSDKVersion string = "1.17.0"
+	currentSDKVersion string = "1.18.0"
 	productID         string = "CNITR48HSRV0CRPT3NI0"
 )
 
