@@ -276,10 +276,21 @@ type TransactionDetailsRequest struct {
 // such as a physical POS device or an online checkout. It is used within [Request].
 type PointOfInteractionRequest struct {
 	TransactionData *TransactionDataRequest `json:"transaction_data,omitempty"`
+	Location        *LocationRequest        `json:"location,omitempty"`
 
 	LinkedTo string `json:"linked_to,omitempty"`
 	Type     string `json:"type,omitempty"`
 	SubType  string `json:"sub_type,omitempty"`
+}
+
+// LocationRequest identifies the province or state used for the payment's tax treatment.
+// It is optional and used by sellers that must inform it for tax reasons; nil omits it.
+// It is used within [PointOfInteractionRequest].
+type LocationRequest struct {
+	// StateID is the province or state identifier, such as "AR-B" or "MX-DIF".
+	StateID string `json:"state_id,omitempty"`
+	// Source tells whose location StateID refers to: "collector", "payer", "store" or "shipment".
+	Source string `json:"source,omitempty"`
 }
 
 type NetworkDataRequest struct {
@@ -300,9 +311,13 @@ type TransactionDataRequest struct {
 	NetworkTransactionID string              `json:"network_transaction_id,omitempty"`
 	NetworkData          *NetworkDataRequest `json:"network_data,omitempty"`
 	FirstTimeUse         bool                `json:"first_time_use,omitempty"`
-	FirstTransaction     bool                `json:"first_transaction,omitempty"`
-	Storage              string              `json:"storage,omitempty"`
-	TransactionInitiator string              `json:"transaction_initiator,omitempty"`
+	// FirstTransaction reports whether this charge starts a new credential-on-file chain:
+	// true for the transaction that stores the card (Storage "store"), false for every
+	// following charge (Storage "stored"). It is sent only when set, including when it
+	// points to false; nil omits it. The SDK never infers it from other fields.
+	FirstTransaction     *bool  `json:"first_transaction,omitempty"`
+	Storage              string `json:"storage,omitempty"`
+	TransactionInitiator string `json:"transaction_initiator,omitempty"`
 }
 
 // SubscriptionSequenceRequest tracks the position of a payment within a recurring subscription.

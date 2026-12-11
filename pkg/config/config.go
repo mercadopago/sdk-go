@@ -45,7 +45,8 @@ type Config struct {
 	PlatformID string
 
 	// ExpandNodes is a comma-separated list of response nodes that the API should
-	// expand inline, sent via the X-Expand-Responde-Nodes header.
+	// expand inline, sent via the X-Expand-Response-Nodes header. The API also
+	// accepts the legacy X-Expand-Responde-Nodes spelling sent by earlier SDK versions.
 	ExpandNodes string
 
 	// Timeout is the per-request timeout applied to the default HTTP client.

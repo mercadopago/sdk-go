@@ -1,3 +1,10 @@
+## VERSION 1.18.0 - 2026-12-11
+- feat(payment): add optional `PointOfInteractionRequest.Location` and `PointOfInteractionResponse.Location` (`state_id`, `source`) for sellers that must inform the province or state of a credential-on-file payment for tax reasons; `nil` omits it and the SDK does not validate the values
+- fix(payment): `TransactionDataRequest.FirstTransaction` is now `*bool`, so `first_transaction` is sent whenever the integrator sets it, including `false`, and omitted when `nil`; previously a `bool` tagged `omitempty` could never send `false`, which every charge after the one that stores the card requires. The SDK does not infer the flag from other fields. This breaks only at compile time for code that assigns a `bool` literal (use a pointer, e.g. `v := false; FirstTransaction: &v`); there is no other runtime change
+- fix(payment): map `network_transaction_link_id` in `expanded.gateway.reference`, where the API returns the card-network identifiers flat; `ReferenceResponse.NetworkData` (added in 1.15.0) is removed because the API never returns `network_data` in that node; this breaks only at compile time for code that referenced the field (it was always nil, so there is no runtime change). `network_data` in `point_of_interaction.transaction_data` (request and response) is unchanged
+- fix(config): `WithExpandNodes` now sends the documented `X-Expand-Response-Nodes` header instead of `X-Expand-Responde-Nodes`; the option is unchanged and the API accepts both spellings. Test mocks or proxies that match the old header name literally must be updated
+- docs: add credential-on-file payment examples (CIT, recurring MIT, unscheduled MIT)
+
 ## VERSION 1.17.0 - 2026-12-03
 - feat(order): add Split Payments 1:N allocations, refund participants, split rules, QR discounts, taxes, and cash-out request fields
 - feat(order): complete item, shipment, location, and card response models while preserving existing field types and optional request fields

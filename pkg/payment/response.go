@@ -299,10 +299,18 @@ type CardholderResponse struct {
 type PointOfInteractionResponse struct {
 	ApplicationData ApplicationDataResponse `json:"application_data"`
 	TransactionData TransactionDataResponse `json:"transaction_data"`
+	Location        *LocationResponse       `json:"location,omitempty"`
 
 	Type     string `json:"type"`
 	SubType  string `json:"sub_type"`
 	LinkedTo string `json:"linked_to"`
+}
+
+// LocationResponse is the province or state stored with the payment for its tax treatment.
+// It is nil when the payment has no location. It is used within [PointOfInteractionResponse].
+type LocationResponse struct {
+	StateID string `json:"state_id,omitempty"`
+	Source  string `json:"source,omitempty"`
 }
 
 type NetworkDataResponse struct {
@@ -325,13 +333,17 @@ type TransactionDataResponse struct {
 	PaymentReference     PaymentReferenceResponse     `json:"payment_reference"`
 	Reference            TransactionReferenceResponse `json:"reference,omitempty"`
 
-	QRCode               string              `json:"qr_code"`
-	QRCodeBase64         string              `json:"qr_code_base64"`
-	TransactionID        string              `json:"transaction_id"`
-	TicketURL            string              `json:"ticket_url"`
-	SubscriptionID       string              `json:"subscription_id"`
-	BillingDate          string              `json:"billing_date"`
-	NetworkTransactionID string              `json:"network_transaction_id,omitempty"`
+	QRCode               string `json:"qr_code"`
+	QRCodeBase64         string `json:"qr_code_base64"`
+	TransactionID        string `json:"transaction_id"`
+	TicketURL            string `json:"ticket_url"`
+	SubscriptionID       string `json:"subscription_id"`
+	BillingDate          string `json:"billing_date"`
+	NetworkTransactionID string `json:"network_transaction_id,omitempty"`
+	// NetworkData holds the card-network identifiers of this credential-on-file transaction.
+	// The API currently returns point_of_interaction as null for these payments; read
+	// Response.Expanded.Gateway.Reference (requested with config.WithExpandNodes("gateway.reference"))
+	// to obtain the identifiers to send in the next charge.
 	NetworkData          NetworkDataResponse `json:"network_data,omitempty"`
 	BankTransferID       int                 `json:"bank_transfer_id"`
 	FinancialInstitution int                 `json:"financial_institution"`
@@ -497,9 +509,19 @@ type GatewayResponse struct {
 }
 
 // ReferenceResponse contains network-level transaction references from the payment gateway.
+// The API returns the card-network identifiers flat in this node and never a network_data
+// object; network_data exists only in point_of_interaction.transaction_data. It is returned
+// when the request asks for the gateway.reference node with
+// config.WithExpandNodes("gateway.reference").
 type ReferenceResponse struct {
+	// NetworkTransactionID is the card-network transaction identifier (transaction ID for Visa,
+	// trace ID for Mastercard). Send it in the next charge of the chain as
+	// point_of_interaction.transaction_data.network_data.transaction_id.
 	NetworkTransactionID string `json:"network_transaction_id,omitempty"`
-	NetworkData          *NetworkDataResponse `json:"network_data,omitempty"`
+	// NetworkTransactionLinkID is the Mastercard Transaction Link ID; other card networks do not
+	// return it. Send it in the next charge of the chain as
+	// point_of_interaction.transaction_data.network_data.transaction_link_id.
+	NetworkTransactionLinkID string `json:"network_transaction_link_id,omitempty"`
 }
 
 // AmountsResponse contains currency-specific transaction amounts for both the collector

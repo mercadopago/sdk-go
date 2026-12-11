@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	currentSDKVersion string = "1.17.0"
+	currentSDKVersion string = "1.18.0"
 	productID         string = "CNITR48HSRV0CRPT3NI0"
 )
 
@@ -141,7 +141,7 @@ func setHeaders(req *http.Request, cfg *config.Config, requestData RequestData) 
 		req.Header.Set("X-Platform-Id", cfg.PlatformID)
 	}
 	if cfg.ExpandNodes != "" {
-		req.Header.Set("X-Expand-Responde-Nodes", cfg.ExpandNodes)
+		req.Header.Set("X-Expand-Response-Nodes", cfg.ExpandNodes)
 	}
 }
 
