@@ -276,10 +276,21 @@ type TransactionDetailsRequest struct {
 // such as a physical POS device or an online checkout. It is used within [Request].
 type PointOfInteractionRequest struct {
 	TransactionData *TransactionDataRequest `json:"transaction_data,omitempty"`
+	Location        *LocationRequest        `json:"location,omitempty"`
 
 	LinkedTo string `json:"linked_to,omitempty"`
 	Type     string `json:"type,omitempty"`
 	SubType  string `json:"sub_type,omitempty"`
+}
+
+// LocationRequest identifies the province or state used for the payment's tax treatment.
+// It is optional and used by sellers that must inform it for tax reasons; nil omits it.
+// It is used within [PointOfInteractionRequest].
+type LocationRequest struct {
+	// StateID is the province or state identifier, such as "AR-B" or "MX-DIF".
+	StateID string `json:"state_id,omitempty"`
+	// Source tells whose location StateID refers to: "collector", "payer", "store" or "shipment".
+	Source string `json:"source,omitempty"`
 }
 
 type NetworkDataRequest struct {

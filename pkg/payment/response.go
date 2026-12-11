@@ -299,10 +299,18 @@ type CardholderResponse struct {
 type PointOfInteractionResponse struct {
 	ApplicationData ApplicationDataResponse `json:"application_data"`
 	TransactionData TransactionDataResponse `json:"transaction_data"`
+	Location        *LocationResponse       `json:"location,omitempty"`
 
 	Type     string `json:"type"`
 	SubType  string `json:"sub_type"`
 	LinkedTo string `json:"linked_to"`
+}
+
+// LocationResponse is the province or state stored with the payment for its tax treatment.
+// It is nil when the payment has no location. It is used within [PointOfInteractionResponse].
+type LocationResponse struct {
+	StateID string `json:"state_id,omitempty"`
+	Source  string `json:"source,omitempty"`
 }
 
 type NetworkDataResponse struct {

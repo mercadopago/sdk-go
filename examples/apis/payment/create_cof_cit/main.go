@@ -37,6 +37,8 @@ func main() {
 		PointOfInteraction: &payment.PointOfInteractionRequest{
 			Type:    "CREDENTIAL_ON_FILE",
 			SubType: "recurring",
+			// Location is optional: sellers that must inform the province or state for tax
+			// reasons can add Location: &payment.LocationRequest{StateID: "AR-B", Source: "collector"}.
 			TransactionData: &payment.TransactionDataRequest{
 				FirstTransaction:     &firstTransaction,
 				Storage:              "store",

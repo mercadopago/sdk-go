@@ -146,3 +146,46 @@ func TestPaymentRequest_UnscheduledMITPayload(t *testing.T) {
 		}
 	}
 }
+
+func TestPointOfInteractionRequest_SendsLocation(t *testing.T) {
+	m := marshalToMap(t, PointOfInteractionRequest{
+		Type:     "CREDENTIAL_ON_FILE",
+		SubType:  "unscheduled",
+		Location: &LocationRequest{StateID: "MX-DIF", Source: "collector"},
+	})
+
+	location, ok := m["location"].(map[string]any)
+	if !ok {
+		t.Fatalf("location = %v, want an object", m["location"])
+	}
+	if location["state_id"] != "MX-DIF" || location["source"] != "collector" {
+		t.Fatalf("unexpected location: %v", location)
+	}
+}
+
+func TestPointOfInteractionRequest_NilLocationIsOmitted(t *testing.T) {
+	m := marshalToMap(t, PointOfInteractionRequest{Type: "CREDENTIAL_ON_FILE", SubType: "recurring"})
+
+	if _, found := m["location"]; found {
+		t.Fatal("location must be omitted when nil")
+	}
+}
+
+func TestPointOfInteractionResponse_DecodesLocation(t *testing.T) {
+	var poi PointOfInteractionResponse
+	body := `{"type":"CREDENTIAL_ON_FILE","sub_type":"recurring","location":{"state_id":"AR-B","source":"payer"}}`
+	if err := json.Unmarshal([]byte(body), &poi); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if poi.Location == nil || poi.Location.StateID != "AR-B" || poi.Location.Source != "payer" {
+		t.Fatalf("unexpected location: %+v", poi.Location)
+	}
+
+	var withoutLocation PointOfInteractionResponse
+	if err := json.Unmarshal([]byte(`{"type":"CREDENTIAL_ON_FILE"}`), &withoutLocation); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if withoutLocation.Location != nil {
+		t.Fatalf("location = %+v, want nil", withoutLocation.Location)
+	}
+}
